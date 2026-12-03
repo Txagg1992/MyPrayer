@@ -57,11 +57,19 @@ class RosaryOrderBuilderTest {
     fun prayerCounts_areCorrect() {
         val order = builder.build(basePrayerList(), mysterySet())
 
+        assertEquals(2, order.count { it.prayerName == "Sign of the Cross" })
         assertEquals(6, order.count { it.prayerName == "Lord's Prayer" })
         assertEquals(53, order.count { it.prayerName == "Hail Mary" })
         assertEquals(6, order.count { it.prayerName == "Glory Be" })
         assertEquals(5, order.count { it.prayerName == "Fatima Prayer" })
         assertEquals(5, order.count { it.prayerName.contains("Joyful Mystery: ") })
+    }
+
+    @Test
+    fun endingPrayer_isSignOfTheCross() {
+        val order = builder.build(basePrayerList(), mysterySet())
+
+        assertEquals("Sign of the Cross", order.last().prayerName)
     }
 
     @Test

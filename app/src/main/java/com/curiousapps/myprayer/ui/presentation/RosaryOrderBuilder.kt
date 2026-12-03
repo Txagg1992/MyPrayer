@@ -67,6 +67,7 @@ class RosaryOrderBuilder private constructor(
 
         add(resourceString(R.string.hail_holy_queen))
         add(resourceString(R.string.concluding_prayer))
+        add(resourceString(R.string.sign_of_the_cross))
 
         return display
     }
