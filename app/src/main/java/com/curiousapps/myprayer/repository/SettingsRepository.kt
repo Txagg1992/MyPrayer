@@ -5,8 +5,6 @@ import com.curiousapps.myprayer.data.AudioVoice
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import androidx.core.content.edit
-
 interface SettingsRepository {
     fun isAudioEnabled(): Boolean
     fun isContinuousAudioEnabled(): Boolean
@@ -16,40 +14,70 @@ interface SettingsRepository {
     fun setAudioVoice(voice: AudioVoice)
 }
 
-@Singleton
-class SettingsRepositoryImpl @Inject constructor(
-    @param:ApplicationContext private val context: Context
-) : SettingsRepository {
+internal interface SettingsStore {
+    fun getBoolean(key: String, defaultValue: Boolean): Boolean
+    fun getString(key: String, defaultValue: String): String?
+    fun putBoolean(key: String, value: Boolean)
+    fun putString(key: String, value: String)
+}
 
-    private val sharedPreferences by lazy {
+private class AndroidSettingsStore(context: Context) : SettingsStore {
+    private val sharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    override fun getBoolean(key: String, defaultValue: Boolean): Boolean =
+        sharedPreferences.getBoolean(key, defaultValue)
+
+    override fun getString(key: String, defaultValue: String): String? =
+        sharedPreferences.getString(key, defaultValue)
+
+    override fun putBoolean(key: String, value: Boolean) {
+        sharedPreferences.edit().putBoolean(key, value).apply()
     }
 
+    override fun putString(key: String, value: String) {
+        sharedPreferences.edit().putString(key, value).apply()
+    }
+
+    private companion object {
+        const val PREFS_NAME = "my_prayer_settings"
+    }
+}
+
+@Singleton
+class SettingsRepositoryImpl private constructor(
+    private val store: SettingsStore
+) : SettingsRepository {
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(AndroidSettingsStore(context))
+
     override fun isAudioEnabled(): Boolean =
-        sharedPreferences.getBoolean(KEY_AUDIO_ENABLED, true)
+        store.getBoolean(KEY_AUDIO_ENABLED, true)
 
     override fun isContinuousAudioEnabled(): Boolean =
-        sharedPreferences.getBoolean(KEY_CONTINUOUS_AUDIO_ENABLED, false)
+        store.getBoolean(KEY_CONTINUOUS_AUDIO_ENABLED, false)
 
     override fun getAudioVoice(): AudioVoice {
-        val rawValue = sharedPreferences.getString(KEY_AUDIO_VOICE, AudioVoice.MALE.name)
+        val rawValue = store.getString(KEY_AUDIO_VOICE, AudioVoice.MALE.name)
         return AudioVoice.entries.firstOrNull { it.name == rawValue } ?: AudioVoice.MALE
     }
 
     override fun setAudioEnabled(isEnabled: Boolean) {
-        sharedPreferences.edit().putBoolean(KEY_AUDIO_ENABLED, isEnabled).apply()
+        store.putBoolean(KEY_AUDIO_ENABLED, isEnabled)
     }
 
     override fun setContinuousAudioEnabled(isEnabled: Boolean) {
-        sharedPreferences.edit().putBoolean(KEY_CONTINUOUS_AUDIO_ENABLED, isEnabled).apply()
+        store.putBoolean(KEY_CONTINUOUS_AUDIO_ENABLED, isEnabled)
     }
 
     override fun setAudioVoice(voice: AudioVoice) {
-        sharedPreferences.edit().putString(KEY_AUDIO_VOICE, voice.name).apply()
+        store.putString(KEY_AUDIO_VOICE, voice.name)
     }
 
-    private companion object {
-        private const val PREFS_NAME = "my_prayer_settings"
+    companion object {
+        internal fun forStore(store: SettingsStore): SettingsRepositoryImpl =
+            SettingsRepositoryImpl(store)
+
         private const val KEY_AUDIO_ENABLED = "audio_enabled"
         private const val KEY_CONTINUOUS_AUDIO_ENABLED = "continuous_audio_enabled"
         private const val KEY_AUDIO_VOICE = "audio_voice"

@@ -15,27 +15,35 @@ interface SaintRepository {
 }
 
 @Singleton
-class SaintRepositoryImpl @Inject constructor(
-    @param:ApplicationContext private val context: Context
+class SaintRepositoryImpl private constructor(
+    private val saintsLoader: () -> List<SaintPrayersItem>
 ) : SaintRepository {
 
-    private val saintPrayers by lazy { parseSaintPrayers() }
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(
+        saintsLoader = { parseSaintPrayers(context) }
+    )
+
+    private val saintPrayers by lazy(saintsLoader)
 
     override suspend fun getSaints(): List<SaintPrayersItem> = saintPrayers
 
-    private fun parseSaintPrayers(): List<SaintPrayersItem> {
-        return try {
-            val inputStream = context.resources.openRawResource(R.raw.saint_prayers)
-            val jsonString = inputStream.bufferedReader().use { it.readText() }
-            Gson().fromJson(jsonString, SaintPrayers::class.java)
-        } catch (exception: Exception) {
-            Timber.tag(TAG).e(exception,
-                context.getString(R.string.failed_to_parse_saint_prayers_json))
-            emptyList()
-        }
-    }
-
     companion object {
-        private const val TAG = "SaintRepository"
+        fun forTest(saints: List<SaintPrayersItem>): SaintRepositoryImpl =
+            SaintRepositoryImpl(saintsLoader = { saints })
+    }
+}
+
+private fun parseSaintPrayers(context: Context): List<SaintPrayersItem> {
+    return try {
+        val inputStream = context.resources.openRawResource(R.raw.saint_prayers)
+        val jsonString = inputStream.bufferedReader().use { it.readText() }
+        Gson().fromJson(jsonString, SaintPrayers::class.java)
+    } catch (exception: Exception) {
+        Timber.tag("SaintRepository").e(
+            exception,
+            context.getString(R.string.failed_to_parse_saint_prayers_json)
+        )
+        emptyList()
     }
 }

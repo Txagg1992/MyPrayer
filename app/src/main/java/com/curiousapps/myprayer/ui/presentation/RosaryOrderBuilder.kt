@@ -14,9 +14,15 @@ import com.curiousapps.myprayer.ui.theme.AppDimens.THREE
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-class RosaryOrderBuilder @Inject constructor(
-    @param:ApplicationContext private val context: Context
+class RosaryOrderBuilder private constructor(
+    private val resourceString: (Int) -> String
 ) {
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(
+        resourceString = { resourceId -> context.getString(resourceId) }
+    )
+
+    constructor() : this(::defaultResourceString)
 
     fun build(
         prayerList: List<RosaryPrayersItem>,
@@ -30,11 +36,11 @@ class RosaryOrderBuilder @Inject constructor(
             repeat(count) { display.add(prayer) }
         }
 
-        add(context.getString(R.string.sign_of_the_cross))
-        add(context.getString(R.string.apostle_s_creed))
-        add(context.getString(R.string.lord_s_prayer))
-        add(context.getString(R.string.hail_mary), count = THREE)
-        add(context.getString(R.string.glory_be))
+        add(resourceString(R.string.sign_of_the_cross))
+        add(resourceString(R.string.apostle_s_creed))
+        add(resourceString(R.string.lord_s_prayer))
+        add(resourceString(R.string.hail_mary), count = THREE)
+        add(resourceString(R.string.glory_be))
 
         repeat(FIVE) { decadeIndex ->
             val mystery = mysterySet?.mysteries?.getOrNull(decadeIndex)
@@ -53,14 +59,14 @@ class RosaryOrderBuilder @Inject constructor(
                 )
             }
 
-            add(context.getString(R.string.lord_s_prayer))
-            add(context.getString(R.string.hail_mary), count = TEN)
-            add(context.getString(R.string.glory_be))
-            add(context.getString(R.string.fatima_prayer))
+            add(resourceString(R.string.lord_s_prayer))
+            add(resourceString(R.string.hail_mary), count = TEN)
+            add(resourceString(R.string.glory_be))
+            add(resourceString(R.string.fatima_prayer))
         }
 
-        add(context.getString(R.string.hail_holy_queen))
-        add(context.getString(R.string.concluding_prayer))
+        add(resourceString(R.string.hail_holy_queen))
+        add(resourceString(R.string.concluding_prayer))
 
         return display
     }
@@ -76,4 +82,18 @@ class RosaryOrderBuilder @Inject constructor(
     }
 
 
+}
+
+private fun defaultResourceString(resourceId: Int): String {
+    return when (resourceId) {
+        R.string.sign_of_the_cross -> "Sign of the Cross"
+        R.string.apostle_s_creed -> "Apostle's Creed"
+        R.string.lord_s_prayer -> "Lord's Prayer"
+        R.string.hail_mary -> "Hail Mary"
+        R.string.glory_be -> "Glory Be"
+        R.string.fatima_prayer -> "Fatima Prayer"
+        R.string.hail_holy_queen -> "Hail Holy Queen"
+        R.string.concluding_prayer -> "Concluding Prayer"
+        else -> ""
+    }
 }

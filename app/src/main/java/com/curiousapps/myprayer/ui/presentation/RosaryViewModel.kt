@@ -22,13 +22,28 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class RosaryViewModel @Inject constructor(
+class RosaryViewModel private constructor(
     private val repository: PrayerRepository,
     private val saintRepository: SaintRepository,
     private val settingsRepository: SettingsRepository,
     private val rosaryOrderBuilder: RosaryOrderBuilder,
-    @param:ApplicationContext private val context: Context
-): ViewModel() {
+    private val noPrayersMessage: () -> String
+) : ViewModel() {
+
+    @Inject
+    constructor(
+        repository: PrayerRepository,
+        saintRepository: SaintRepository,
+        settingsRepository: SettingsRepository,
+        rosaryOrderBuilder: RosaryOrderBuilder,
+        @ApplicationContext context: Context
+    ) : this(
+        repository = repository,
+        saintRepository = saintRepository,
+        settingsRepository = settingsRepository,
+        rosaryOrderBuilder = rosaryOrderBuilder,
+        noPrayersMessage = { context.getString(R.string.no_prayers_found) }
+    )
 
     private val _state = MutableStateFlow(RosaryState())
     val state = _state
@@ -62,7 +77,7 @@ class RosaryViewModel @Inject constructor(
                     saintPrayers = saints,
                     todaysMysterySetName = todaysMysterySet?.name,
                     isLoading = false,
-                    error = context.getString(R.string.no_prayers_found)
+                    error = noPrayersMessage()
                 )
             } else {
                 _state.value = _state.value.copy(
@@ -122,4 +137,20 @@ class RosaryViewModel @Inject constructor(
         val isLoading: Boolean = false,
         val error: String? = null
     )
+
+    companion object {
+        internal fun forTest(
+            repository: PrayerRepository,
+            saintRepository: SaintRepository,
+            settingsRepository: SettingsRepository,
+            rosaryOrderBuilder: RosaryOrderBuilder,
+            noPrayersMessage: () -> String = { "No Prayers Found" }
+        ): RosaryViewModel = RosaryViewModel(
+            repository = repository,
+            saintRepository = saintRepository,
+            settingsRepository = settingsRepository,
+            rosaryOrderBuilder = rosaryOrderBuilder,
+            noPrayersMessage = noPrayersMessage
+        )
+    }
 }

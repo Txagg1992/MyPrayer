@@ -5,7 +5,6 @@ import com.curiousapps.myprayer.data.RosaryMystery
 import com.curiousapps.myprayer.data.RosaryMysterySet
 import com.curiousapps.myprayer.data.RosaryPrayersItem
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,6 +62,24 @@ class RosaryOrderBuilderTest {
         assertEquals(6, order.count { it.prayerName == "Glory Be" })
         assertEquals(5, order.count { it.prayerName == "Fatima Prayer" })
         assertEquals(5, order.count { it.prayerName.contains("Joyful Mystery: ") })
+    }
+
+    @Test
+    fun nullMysterySet_stillBuildsFiveDecadesWithoutAnnouncements() {
+        val order = builder.build(basePrayerList(), null)
+
+        assertEquals(6, order.count { it.prayerName == "Lord's Prayer" })
+        assertEquals(53, order.count { it.prayerName == "Hail Mary" })
+        assertTrue(order.none { it.prayerName.contains("Mystery:") })
+    }
+
+    @Test
+    fun missingOptionalPrayer_isSkipped() {
+        val prayers = basePrayerList().filterNot { it.prayerName == "Fatima Prayer" }
+
+        val order = builder.build(prayers, mysterySet())
+
+        assertTrue(order.none { it.prayerName == "Fatima Prayer" })
     }
 
     private fun basePrayerList(): List<RosaryPrayersItem> {
