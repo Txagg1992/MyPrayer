@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -96,6 +97,7 @@ fun PrayerDetailScreen(
     val resolvedViewModel = viewModel ?: if (LocalInspectionMode.current) null else hiltViewModel<RosaryViewModel>()
     val state = resolvedViewModel?.state?.collectAsState()?.value
         ?: RosaryViewModel.RosaryState(displayPrayers = prayersOverride ?: emptyList())
+    val keepScreenOnView = LocalView.current
     val prayers = prayersOverride ?: state.displayPrayers
     var currentIndex by rememberSaveable { mutableIntStateOf(startIndex) }
     val appBarContentColor = Color.DarkGray
@@ -106,6 +108,25 @@ fun PrayerDetailScreen(
     var shouldAutoPlayNextPrayer by remember { mutableStateOf(false) }
     val latestAudioEnabled by rememberUpdatedState(state.audioEnabled)
     val latestContinuousAudioEnabled by rememberUpdatedState(state.continuousAudioEnabled)
+
+    LaunchedEffect(
+        state.continuousAudioEnabled,
+        isAudioPlaying,
+        isContinuousPlaybackActive,
+        shouldAutoPlayNextPrayer
+    ) {
+        keepScreenOnView.keepScreenOn =
+            state.continuousAudioEnabled ||
+                isAudioPlaying ||
+                isContinuousPlaybackActive ||
+                shouldAutoPlayNextPrayer
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            keepScreenOnView.keepScreenOn = false
+        }
+    }
 
     GradientBackground(primaryColor = Color.LightGray)
 
