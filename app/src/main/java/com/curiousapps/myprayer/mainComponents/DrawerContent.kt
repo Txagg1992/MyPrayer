@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.curiousapps.myprayer.R
 import com.curiousapps.myprayer.ui.theme.AppDimens.dimen12Dp
 import com.curiousapps.myprayer.ui.theme.AppDimens.dimen16Dp
